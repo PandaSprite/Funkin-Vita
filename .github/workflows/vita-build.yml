@@ -1,4 +1,3 @@
-
 name: Vita Build
 
 on:
@@ -21,13 +20,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build Vita VPK
+      - name: Verify SDL2 and Build Vita VPK
         run: |
           docker run --rm \
             -v "$PWD:/workspace" \
             -w /workspace \
             vitasdk/vitasdk:2026.08 \
-            sh -lc 'cmake -S vita -B vita/build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" && cmake --build vita/build --parallel'
+            sh -lc '
+              echo "========== VITA SDL2 =========="
+              pkg-config --modversion sdl2
+              pkg-config --cflags --libs sdl2
+
+              echo "========== BUILD =========="
+              cmake -S vita -B vita/build \
+                -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
+              cmake --build vita/build --parallel
+            '
 
       - name: Upload VPK
         uses: actions/upload-artifact@v4
@@ -35,4 +43,3 @@ jobs:
           name: fnf-vita-vpk
           path: vita/build/*.vpk
           if-no-files-found: error
-          
