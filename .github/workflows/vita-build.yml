@@ -1,0 +1,38 @@
+
+name: Vita Build
+
+on:
+  push:
+    branches:
+      - vita-port
+    paths:
+      - 'vita/**'
+      - '.github/workflows/vita-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Vita VPK
+        run: |
+          docker run --rm \
+            -v "$PWD:/workspace" \
+            -w /workspace \
+            vitasdk/vitasdk:2026.08 \
+            sh -lc 'cmake -S vita -B vita/build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" && cmake --build vita/build --parallel'
+
+      - name: Upload VPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fnf-vita-vpk
+          path: vita/build/*.vpk
+          if-no-files-found: error
+          
